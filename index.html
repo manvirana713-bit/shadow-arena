@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shadow Arena</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="viewport">
+    <!-- Fixed 16:9 stage that scales cleanly to fit the browser window -->
+    <div class="game-stage" id="game-stage">
+      <!-- Internal game resolution is locked to 1280 x 720 -->
+      <canvas
+        id="game-canvas"
+        width="1280"
+        height="720"
+        aria-label="Shadow Arena game canvas"
+      ></canvas>
+
+      <!-- =========================================================
+           1. MAIN MENU (IMMERSE-style left nav + announcement box)
+           ========================================================= -->
+      <section class="ui-screen main-menu" id="start-screen" aria-label="Main menu">
+        <div class="menu-shade"></div>
+
+        <header class="brand-header">
+          <div class="brand-logo">
+            <span class="brand-highlight">SHADOW</span>
+            <span class="brand-light">ARENA</span>
+          </div>
+          <span class="brand-version">v1.0</span>
+        </header>
+
+        <nav class="menu-nav" aria-label="Primary navigation">
+          <button type="button" class="nav-item primary" id="play-button">PLAY</button>
+          <button type="button" class="nav-item" data-open-screen="chapters">CHAPTERS</button>
+          <button type="button" class="nav-item" data-open-screen="character">CHARACTER</button>
+          <button type="button" class="nav-item" data-open-screen="shop">SHOP</button>
+          <button type="button" class="nav-item" data-open-screen="settings">SETTINGS</button>
+        </nav>
+
+        <div class="menu-bottom-left">
+          <button type="button" class="sub-link" data-open-screen="controls">CONTROLS</button>
+          <button type="button" class="sub-link" id="quick-pvp-btn">LOCAL 2P DUEL</button>
+        </div>
+
+        <!-- Bottom-right Announcement Slider Card -->
+        <aside class="announcement-card" id="announcement-card" aria-label="Featured updates">
+          <div class="ann-bg" id="ann-bg"></div>
+          <button type="button" class="ann-arrow left" id="ann-prev" aria-label="Previous slide">&#9664;</button>
+          <button type="button" class="ann-arrow right" id="ann-next" aria-label="Next slide">&#9654;</button>
+          <div class="ann-content">
+            <h2 class="ann-title" id="ann-title">Super Kick Charge</h2>
+            <p class="ann-text" id="ann-text">Tap K for a fast kick, or hold K to fill your charge bar and launch a Heavy Super Kick.</p>
+            <button type="button" class="ann-action" id="ann-action">DETAILS</button>
+            <div class="ann-dots" id="ann-dots"></div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- =========================================================
+           1.5. VS FACE-OFF SCREEN (Kain vs. Korath hero art)
+           ========================================================= -->
+      <section class="ui-screen vs-screen hidden" id="vs-screen" aria-label="Fighters face off">
+        <img src="assets/kain-vs-korath.jpg" alt="Kain vs Korath" class="vs-hero-img" />
+        <div class="vs-rift-glow" aria-hidden="true"></div>
+        <div class="vs-corner-mask" aria-hidden="true"></div>
+        <div class="vs-footer">
+          <button type="button" class="cta-btn chamfer-sm" id="vs-fight-btn">FIGHT NOW</button>
+          <span class="vs-skip-hint">Press <kbd>Space</kbd> or <kbd>Enter</kbd> to enter arena</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           2. CHAPTERS / ARENA SELECT SCREEN
+           ========================================================= -->
+      <section class="ui-screen sub-screen hidden" id="chapters-screen" aria-label="Chapters">
+        <div class="screen-backdrop chapters-bg"></div>
+
+        <div class="screen-header">
+          <button type="button" class="back-btn" data-back-menu>&lsaquo; GO BACK</button>
+          <h1 class="screen-title">CHAPTERS</h1>
+        </div>
+
+        <div class="chapters-layout">
+          <button type="button" class="side-arrow" id="chapter-prev" aria-label="Previous chapter">&#9664;</button>
+
+          <div class="chapters-cards" id="chapters-cards"></div>
+
+          <button type="button" class="side-arrow" id="chapter-next" aria-label="Next chapter">&#9654;</button>
+
+          <aside class="info-panel chamfer-lg">
+            <div class="info-top">
+              <h2 class="info-title" id="chapter-title">Chapter 1</h2>
+              <p class="info-subtitle" id="chapter-subtitle">Dojo Courtyard</p>
+              <p class="info-desc" id="chapter-desc"></p>
+
+              <div class="panel-options">
+                <span class="mini-label">MODE</span>
+                <div class="mini-pills" id="chapter-mode-pills">
+                  <button type="button" class="mini-pill" data-mode="ai">1P VS AI</button>
+                  <button type="button" class="mini-pill" data-mode="arcade">ARCADE</button>
+                  <button type="button" class="mini-pill" data-mode="pvp">1P VS 2P</button>
+                </div>
+              </div>
+
+              <div class="panel-options" id="chapter-diff-wrap">
+                <span class="mini-label">DIFFICULTY</span>
+                <div class="mini-pills" id="chapter-diff-pills">
+                  <button type="button" class="mini-pill" data-difficulty="easy">EASY</button>
+                  <button type="button" class="mini-pill" data-difficulty="normal">NORMAL</button>
+                  <button type="button" class="mini-pill" data-difficulty="master">MASTER</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-bottom">
+              <div class="info-stats">
+                <span id="chapter-boss-info">Boss: Dojo Initiate</span>
+                <span id="chapter-status-info">Status: Ready</span>
+              </div>
+              <button type="button" class="cta-btn chamfer-sm" id="chapter-play-btn">PLAY</button>
+            </div>
+          </aside>
+        </div>
+
+        <footer class="key-hints">
+          <span><kbd>Q</kbd> Prev Chapter</span>
+          <span><kbd>E</kbd> Next Chapter</span>
+          <span><kbd>ESC</kbd> Back</span>
+        </footer>
+      </section>
+
+      <!-- =========================================================
+           3. SHOP SCREEN
+           ========================================================= -->
+      <section class="ui-screen sub-screen hidden" id="shop-screen" aria-label="Shop">
+        <div class="screen-backdrop shop-bg"></div>
+
+        <div class="screen-header">
+          <button type="button" class="back-btn" data-back-menu>&lsaquo; GO BACK</button>
+          <h1 class="screen-title">SHOPS</h1>
+        </div>
+
+        <!-- Top-right Currency Counters -->
+        <div class="currency-strip">
+          <div class="currency-pill shards" title="Shadow Shards">
+            <span class="cur-icon">&#9670;</span>
+            <span id="shop-shards">30</span>
+          </div>
+          <div class="currency-pill coins" title="Arena Coins">
+            <span class="cur-icon">&#9733;</span>
+            <span id="shop-coins">600</span>
+          </div>
+        </div>
+
+        <!-- Angled Tab Bar -->
+        <div class="shop-tabs" id="shop-tabs" role="tablist">
+          <button type="button" class="shop-tab active" data-tab="featured">FEATURED</button>
+          <button type="button" class="shop-tab" data-tab="weapons">WEAPONS</button>
+          <button type="button" class="shop-tab" data-tab="auras">AURAS</button>
+          <button type="button" class="shop-tab" data-tab="masks">MASKS</button>
+        </div>
+
+        <div class="shop-layout">
+          <div class="shop-grid" id="shop-grid"></div>
+
+          <aside class="info-panel chamfer-lg shop-detail-panel">
+            <div class="detail-preview" id="shop-detail-icon"></div>
+            <h2 class="info-title" id="shop-detail-name">Item</h2>
+            <p class="info-subtitle" id="shop-detail-type">Weapon</p>
+            <p class="info-desc" id="shop-detail-desc"></p>
+
+            <div class="info-bottom">
+              <div class="price-display" id="shop-detail-price">
+                <span class="cur-icon">&#9733;</span>
+                <span>250</span>
+              </div>
+              <button type="button" class="cta-btn chamfer-sm" id="shop-buy-btn">BUY</button>
+            </div>
+          </aside>
+        </div>
+
+        <footer class="key-hints">
+          <span><kbd>Q</kbd> Prev Tab</span>
+          <span><kbd>E</kbd> Next Tab</span>
+          <span><kbd>ESC</kbd> Back</span>
+        </footer>
+      </section>
+
+      <!-- =========================================================
+           4. CHARACTER SCREEN (Hexagon ring + live fighter preview)
+           ========================================================= -->
+      <section class="ui-screen sub-screen hidden" id="character-screen" aria-label="Character customization">
+        <div class="screen-backdrop character-bg"></div>
+
+        <div class="screen-header">
+          <button type="button" class="back-btn" data-back-menu>&lsaquo; GO BACK</button>
+          <h1 class="screen-title">CHARACTER</h1>
+        </div>
+
+        <div class="character-layout">
+          <div class="char-slots" id="char-slots">
+            <button type="button" class="slot-card" data-slot="weapon">
+              <div class="slot-text">
+                <span class="slot-label">WEAPON</span>
+                <span class="slot-value" id="slot-weapon-val">Fists</span>
+              </div>
+              <span class="slot-count" id="slot-weapon-count">3/5</span>
+            </button>
+            <button type="button" class="slot-card" data-slot="aura">
+              <div class="slot-text">
+                <span class="slot-label">ACCENT AURA</span>
+                <span class="slot-value" id="slot-aura-val">Ice Cyan</span>
+              </div>
+              <span class="slot-count" id="slot-aura-count">1/5</span>
+            </button>
+            <button type="button" class="slot-card" data-slot="mask">
+              <div class="slot-text">
+                <span class="slot-label">HEADGEAR</span>
+                <span class="slot-value" id="slot-mask-val">None</span>
+              </div>
+              <span class="slot-count" id="slot-mask-count">1/4</span>
+            </button>
+            <button type="button" class="slot-card" data-slot="mode">
+              <div class="slot-text">
+                <span class="slot-label">DUEL MODE</span>
+                <span class="slot-value" id="slot-mode-val">1P vs AI</span>
+              </div>
+              <span class="slot-count">CYCLE</span>
+            </button>
+            <button type="button" class="slot-card" data-slot="difficulty">
+              <div class="slot-text">
+                <span class="slot-label">AI DIFFICULTY</span>
+                <span class="slot-value" id="slot-diff-val">Normal</span>
+              </div>
+              <span class="slot-count">CYCLE</span>
+            </button>
+          </div>
+
+          <div class="char-stage">
+            <svg class="hex-glow-frame" viewBox="0 0 360 360" aria-hidden="true">
+              <polygon
+                points="90,22 270,22 344,180 270,338 90,338 16,180"
+                fill="rgba(180,220,255,0.04)"
+                stroke="#eef7ff"
+                stroke-width="6"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <canvas id="character-preview" width="440" height="460"></canvas>
+            <button type="button" class="cta-btn chamfer-sm char-play-btn" id="char-play-btn">ENTER ARENA</button>
+          </div>
+        </div>
+
+        <footer class="key-hints">
+          <span>Click any slot to cycle equipped gear</span>
+          <span><kbd>ESC</kbd> Back</span>
+        </footer>
+      </section>
+
+      <!-- =========================================================
+           5. SETTINGS SCREEN
+           ========================================================= -->
+      <section class="ui-screen sub-screen hidden" id="settings-screen" aria-label="Settings">
+        <div class="screen-backdrop chapters-bg"></div>
+
+        <div class="screen-header">
+          <button type="button" class="back-btn" data-back-menu>&lsaquo; GO BACK</button>
+          <h1 class="screen-title">SETTINGS</h1>
+        </div>
+
+        <div class="settings-panel chamfer-lg">
+          <div class="setting-row">
+            <div>
+              <h3>Sound Effects (Web Audio)</h3>
+              <p>Toggle swings, hits, blocks, charge ticks, and gongs.</p>
+            </div>
+            <button type="button" class="mini-pill active" id="setting-sfx">ON</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <h3>Hitbox Debug Overlay</h3>
+              <p>Show hurtboxes (cyan) and active attack hitboxes (red) in battle.</p>
+            </div>
+            <button type="button" class="mini-pill" id="setting-hitboxes">OFF</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <h3>Default AI Difficulty</h3>
+              <p>Used for quick PLAY from the main menu.</p>
+            </div>
+            <div class="mini-pills" id="setting-diff-pills">
+              <button type="button" class="mini-pill" data-difficulty="easy">EASY</button>
+              <button type="button" class="mini-pill" data-difficulty="normal">NORMAL</button>
+              <button type="button" class="mini-pill" data-difficulty="master">MASTER</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <h3>Reset Save Progress</h3>
+              <p>Restore starting coins (600), shards (30), and unlocked items.</p>
+            </div>
+            <button type="button" class="mini-pill danger" id="setting-reset">RESET</button>
+          </div>
+        </div>
+
+        <footer class="key-hints">
+          <span><kbd>M</kbd> Mute Audio</span>
+          <span><kbd>ESC</kbd> Back</span>
+        </footer>
+      </section>
+
+      <!-- =========================================================
+           6. CONTROLS SCREEN
+           ========================================================= -->
+      <section class="ui-screen sub-screen hidden" id="controls-screen" aria-label="Controls">
+        <div class="screen-backdrop chapters-bg"></div>
+
+        <div class="screen-header">
+          <button type="button" class="back-btn" data-back-menu>&lsaquo; GO BACK</button>
+          <h1 class="screen-title">CONTROLS</h1>
+        </div>
+
+        <div class="controls-grid">
+          <div class="settings-panel chamfer-lg">
+            <h2 class="info-subtitle">PLAYER 1</h2>
+            <div class="ctrl-row"><span>Move Left / Right</span><span><kbd>A</kbd> <kbd>D</kbd></span></div>
+            <div class="ctrl-row"><span>Jump / Crouch</span><span><kbd>W</kbd> <kbd>S</kbd></span></div>
+            <div class="ctrl-row"><span>Weapon Strike</span><span><kbd>J</kbd></span></div>
+            <div class="ctrl-row"><span>Kick (Hold: Super)</span><span><kbd>K</kbd></span></div>
+            <div class="ctrl-row"><span>Block Guard</span><span><kbd>L</kbd></span></div>
+            <div class="ctrl-row"><span>Shadow Strike (100%)</span><span><kbd>U</kbd></span></div>
+            <div class="ctrl-row"><span>Shadow Dash / Evade</span><span><kbd>L-Shift</kbd></span></div>
+          </div>
+
+          <div class="settings-panel chamfer-lg">
+            <h2 class="info-subtitle">PLAYER 2 &amp; SYSTEM</h2>
+            <div class="ctrl-row"><span>Move Left / Right</span><span><kbd>&larr;</kbd> <kbd>&rarr;</kbd></span></div>
+            <div class="ctrl-row"><span>Jump / Crouch</span><span><kbd>&uarr;</kbd> <kbd>&darr;</kbd></span></div>
+            <div class="ctrl-row"><span>Weapon Strike</span><span><kbd>,</kbd></span></div>
+            <div class="ctrl-row"><span>Kick (Hold: Super)</span><span><kbd>.</kbd></span></div>
+            <div class="ctrl-row"><span>Block Guard</span><span><kbd>/</kbd></span></div>
+            <div class="ctrl-row"><span>Shadow Strike (100%)</span><span><kbd>R-Shift</kbd></span></div>
+            <div class="ctrl-row"><span>Shadow Dash / Evade</span><span><kbd>Enter</kbd></span></div>
+            <div class="ctrl-row"><span>Pause / Mute / Hitboxes</span><span><kbd>P</kbd> <kbd>M</kbd> <kbd>H</kbd></span></div>
+          </div>
+        </div>
+
+        <footer class="key-hints">
+          <span><kbd>ESC</kbd> Back</span>
+        </footer>
+      </section>
+
+      <!-- =========================================================
+           7. IN-ARENA HUD
+           ========================================================= -->
+      <div class="arena-ui hidden" id="arena-ui">
+        <div class="hud-top sf-hud">
+          <div class="fighter-hud left">
+            <div class="portrait-frame left">
+              <img src="assets/kain-vs-korath.jpg" alt="Kain portrait" class="portrait-img kain-crop" />
+            </div>
+            <div class="bars-stack">
+              <div class="fighter-meta">
+                <span class="fighter-name" id="player-name">KAIN</span>
+                <div class="round-pips" id="player-pips" aria-label="Player round wins">
+                  <span class="pip"></span>
+                  <span class="pip"></span>
+                </div>
+              </div>
+              <div class="health-bar slant-left">
+                <div class="health-fill player-fill" id="player-health"></div>
+              </div>
+              <div class="shadow-bar slant-left" title="Shadow Energy (U when full)">
+                <div class="shadow-fill" id="player-shadow"></div>
+              </div>
+              <span class="stance-badge" id="player-state">IDLE</span>
+            </div>
+          </div>
+
+          <div class="hud-center">
+            <span class="round-label" id="round-label">ROUND 1</span>
+            <span class="round-timer sf-timer" id="round-timer">99</span>
+            <button type="button" class="hud-pause-btn" id="hud-pause-btn" title="Pause (P)" aria-label="Pause">&#10074;&#10074;</button>
+            <span class="action-toast" id="action-toast"></span>
+          </div>
+
+          <div class="fighter-hud right">
+            <div class="bars-stack">
+              <div class="fighter-meta">
+                <div class="round-pips" id="opponent-pips" aria-label="Opponent round wins">
+                  <span class="pip"></span>
+                  <span class="pip"></span>
+                </div>
+                <span class="fighter-name" id="opponent-name">KORATH</span>
+              </div>
+              <div class="health-bar slant-right">
+                <div class="health-fill opponent-fill" id="opponent-health"></div>
+              </div>
+              <div class="shadow-bar right slant-right" title="Shadow Energy">
+                <div class="shadow-fill" id="opponent-shadow"></div>
+              </div>
+              <span class="stance-badge" id="opponent-state">IDLE</span>
+            </div>
+            <div class="portrait-frame right">
+              <img src="assets/kain-vs-korath.jpg" alt="Korath portrait" class="portrait-img korath-crop" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Combo counters -->
+        <div class="combo-badge left hidden" id="player-combo">
+          <span class="combo-num">2</span>
+          <span class="combo-label">HIT COMBO</span>
+        </div>
+        <div class="combo-badge right hidden" id="opponent-combo">
+          <span class="combo-num">2</span>
+          <span class="combo-label">HIT COMBO</span>
+        </div>
+
+        <!-- Dramatic center banner for ROUND 1 / FIGHT / K.O. -->
+        <div class="round-banner hidden" id="round-banner">
+          <span class="banner-text" id="banner-text">ROUND 1</span>
+          <span class="banner-sub" id="banner-sub"></span>
+        </div>
+
+        <p class="controls-hint" id="controls-hint"></p>
+      </div>
+
+      <!-- Pause Overlay -->
+      <section class="overlay match-over hidden" id="pause-overlay" aria-label="Paused">
+        <div class="match-content chamfer-lg glass-box">
+          <p class="eyebrow">Duel Suspended</p>
+          <h2 class="match-title">PAUSED</h2>
+          <div class="match-actions">
+            <button type="button" class="cta-btn chamfer-sm" id="resume-button">RESUME</button>
+            <button type="button" class="secondary-btn chamfer-sm" id="pause-restart-button">RESTART</button>
+            <button type="button" class="secondary-btn chamfer-sm" id="pause-menu-button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Match Over Overlay -->
+      <section class="overlay match-over hidden" id="match-over" aria-label="Match result">
+        <div class="match-content chamfer-lg glass-box">
+          <p class="eyebrow" id="match-eyebrow">Match Complete</p>
+          <h2 class="match-title" id="match-title">VICTORY</h2>
+          <p class="match-score" id="match-score">2 &mdash; 0</p>
+          <p class="match-rewards" id="match-rewards"></p>
+          <div class="match-actions">
+            <button type="button" class="cta-btn chamfer-sm" id="rematch-button">REMATCH</button>
+            <button type="button" class="secondary-btn chamfer-sm" id="menu-button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <button type="button" class="sound-toggle" id="sound-toggle" title="Toggle Sound (M)" aria-label="Toggle Sound">
+    SFX: ON
+  </button>
+
+  <script src="game.js"></script>
+</body>
+</html>
